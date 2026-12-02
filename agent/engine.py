@@ -267,6 +267,10 @@ class Engine:
         pnl = (exit_px - meta["open_rate"]) * meta["units"] * (1 if long else -1)
         self.st.realized_day_usd += pnl
         self.st.realized_week_usd += pnl
+        # Affärsliggare: underlag för utvärdering och kapitalbeslut (läses via REST, event=trade_closed).
+        self.log(event="trade_closed", side=meta["side"], units=meta["units"], entry=meta["open_rate"],
+                 exit_est=exit_px, stop=meta.get("stop"), target=meta.get("target"),
+                 pnl_usd_est=round(pnl, 4), exit_from="quote" if quote else "fallback")
         return pnl
 
     def _reconcile(self, snap: Snapshot, now: datetime, latest: str, quote):
