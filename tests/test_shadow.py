@@ -144,3 +144,29 @@ def test_not_recorded_in_preview():
     S(eng)
     assert eng.run_shadow() == "disabled_outside_production"
     assert eng.store.shadow_rows() == []
+
+
+# ---------- v2 (gld-v2-vt) ----------
+def test_v2_weight_full_when_calm_and_reduced_when_stormy():
+    from agent import strategy_v2
+    assert strategy_v2.target_weight([100.0] * 60) is None
+    calm = [100.0 * (1.001 if i % 2 else 0.999) for i in range(61)]     # ca 1,6 % årsvol
+    assert strategy_v2.target_weight(calm) == 1.0
+    stormy = [100.0 * (1.03 if i % 2 else 0.97) for i in range(61)]     # ca 95 % årsvol
+    w = strategy_v2.target_weight(stormy)
+    assert 0 < w < 0.2
+    assert shadow.side_v2(bars(stormy)) == round(w, 4)
+
+
+def test_v2_rebalance_band():
+    from agent import strategy_v2
+    assert not strategy_v2.needs_rebalance(0.80, 0.85)
+    assert strategy_v2.needs_rebalance(0.80, 0.95)
+    assert strategy_v2.needs_rebalance(0.05, 0.0)
+
+
+def test_paper_stats_v2_uses_weight_and_band():
+    rows = [row("a", 100, {"gld-v2-vt": 0.5}), row("b", 110, {"gld-v2-vt": 0.55}), row("c", 99, {"gld-v2-vt": 0.9})]
+    st = shadow.paper_stats(rows)["gld-v2-vt"]
+    assert abs(st["avkastning"] - (1.05 * 0.95 - 1)) < 1e-12     # 0,55 ligger inom bandet: vikten 0,5 behålls
+    assert st["sidbyten"] == 0
