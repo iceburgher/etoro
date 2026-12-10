@@ -9,10 +9,10 @@ Skuggdelen körs EFTER handelsjobbet och utanför låset, rör aldrig tillstånd
 """
 from datetime import timedelta
 
-from . import strategy_v1
+from . import strategy_v1, strategy_v2
 from .indicators import sma
 
-STRATEGIES = ("bh", "sma200", "donchian", "tsmom", "gld-v1.1")
+STRATEGIES = ("bh", "sma200", "donchian", "tsmom", "gld-v1.1", "gld-v2-vt")
 DIR = {"LONG": 1, "SHORT": -1, "FLAT": 0}
 DAILY_BARS, H4_BARS = 300, 200
 DAY = timedelta(days=1)
@@ -83,9 +83,15 @@ def side_tsmom(daily, look: int = 252) -> str | None:
     return None if len(daily) <= look else "LONG" if daily[-1].close > daily[-1 - look].close else "FLAT"
 
 
+def side_v2(daily) -> float | None:
+    """v2 är en vikt 0..1 (andel av kapitalet i GLD), inte bara LONG/FLAT."""
+    w = strategy_v2.target_weight([b.close for b in daily])
+    return None if w is None else round(w, 4)
+
+
 def paper_sides(daily, v11_side: str) -> dict:
     return {"bh": side_bh(daily), "sma200": side_sma200(daily), "donchian": side_donchian(daily),
-            "tsmom": side_tsmom(daily), "gld-v1.1": v11_side}
+            "tsmom": side_tsmom(daily), "gld-v1.1": v11_side, "gld-v2-vt": side_v2(daily)}
 
 
 # ---------- inspelning ----------
@@ -118,7 +124,11 @@ def paper_stats(rows: list[dict]) -> dict:
             side = (prev["sides"] or {}).get(name)
             if side is None:
                 continue                      # strategin saknade underlag (för kort historik)
-            d = DIR[side]
+            if isinstance(side, str):
+                d = DIR[side]
+            else:                             # v2 sparar en vikt 0..1; handlar bara utanför bandet
+                w = float(side)
+                d = w if prev_dir is None or strategy_v2.needs_rebalance(prev_dir, w) else prev_dir
             r = d * (cur["close"] / prev["close"] - 1)
             eq *= 1 + r
             peak, bars = max(peak, eq), bars + 1
