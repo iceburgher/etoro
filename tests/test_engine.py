@@ -362,3 +362,19 @@ def test_position_that_never_shows_up_is_treated_as_closed_after_grace():
     c.minutes(10)
     M(eng)
     assert len(events(logs, "broker_closed")) == 1
+
+
+def test_stop_check_ignores_spiky_quote_at_rollover_and_wide_spread():
+    # 22 dec 2026: kursen spikade vid eToros dygnsskifte och agenten stängde på ett falskt stopp.
+    eng, b, s, c, logs = make()
+    pid = b.add_position(False, 341.28, 325.68)
+    b.bid, b.ask = 330.0, 341.99                       # onormalt bred spread
+    M(eng)
+    assert b.closed == [] and events(logs, "stop_check_skipped")
+    c.t = c.t.replace(hour=22, minute=1)               # dygnsskiftet, smal men spikad kurs
+    b.bid, b.ask = 341.9, 341.99
+    M(eng)
+    assert b.closed == []
+    c.t = c.t.replace(hour=22, minute=30)              # efter skiftet: riktig stoppträff stängs
+    M(eng)
+    assert b.closed == [pid]
