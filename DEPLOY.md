@@ -46,7 +46,7 @@ Byts planen till Vercel Pro kan samma scheman flyttas till `vercel.json` (`crons
 | `EXECUTION_MODE` | `DRY_RUN` under torrkörningen, sedan `REAL_MICRO` | `DRY_RUN` (koden tvingar det ändå) |
 | `REAL_MICRO_INTEGRATION` | `1` (stoppar nya öppningar efter första fyllning) | – |
 | `EXPECTED_PORTFOLIO` | `AI Burger-UMYYUR` | samma |
-| `ALLOCATED_CAPITAL_SEK` | `9983.59` | samma |
+| `ALLOCATED_CAPITAL_SEK` | `99836` (höjd 10x 29 dec 2026, förut 9983.59) | samma |
 | `RESEND_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM` | ja (utan dem blockeras riktiga öppningar) | valfritt |
 | `KILL_SWITCH` | `0` | – |
 

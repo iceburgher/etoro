@@ -358,6 +358,19 @@ class Engine:
         since = datetime.fromisoformat(meta.setdefault("since", now.isoformat()))
         return (now - since).total_seconds() < self.cfg.new_position_grace_s
 
+    MAX_STOP_CHECK_SPREAD = 0.0025   # normal spread GLD ca 0,04 %; 0,25 % = tydligt onormalt
+    ROLLOVER_UTC = ((21, 50), (22, 15))  # eToros dygnsskifte (vintertid); sommartid en timme tidigare
+
+    def _quote_trustworthy(self, quote) -> bool:
+        if not quote.realtime or quote.bid <= 0 or quote.ask < quote.bid:
+            return False
+        if (quote.ask - quote.bid) / quote.mid > self.MAX_STOP_CHECK_SPREAD:
+            return False
+        hm = (quote.time.hour, quote.time.minute)
+        (a, b) = self.ROLLOVER_UTC
+        summer = ((a[0] - 1, a[1]), (b[0] - 1, b[1]))
+        return not any(lo <= hm < hi for lo, hi in (self.ROLLOVER_UTC, summer))
+
     @staticmethod
     def _broker_exit_kind(meta: dict, quote) -> str:
         if not quote:
@@ -471,8 +484,12 @@ class Engine:
                 self._alert_once(CRITICAL, "missing_broker_stop", f"Position {p.position_id} saknar stop hos eToro",
                                  f"nostop-{p.position_id}", position_id=p.position_id)
                 return self._close(snap, p.side.value, "no_broker_stop", PRIO_EMERGENCY, actual, now)
-        # 2. skyddande stängning om eToros stop/mål passerats men positionen ligger kvar
-        if quote and actual in (Actual.LONG, Actual.SHORT):
+        # 2. skyddande stängning om eToros stop/mål passerats men positionen ligger kvar.
+        # Bara på en pålitlig kurs: vid eToros dygnsskifte kan kursen spika (falskt stopp 22 dec 2026).
+        # eToros egen stop ligger kvar hos mäklaren hela tiden, så att hoppa över en tveksam kurs är säkert.
+        if quote and actual in (Actual.LONG, Actual.SHORT) and not self._quote_trustworthy(quote):
+            self.log(event="stop_check_skipped", bid=quote.bid, ask=quote.ask, realtime=quote.realtime)
+        elif quote and actual in (Actual.LONG, Actual.SHORT):
             for p in mine:
                 px = quote.bid if p.is_buy else quote.ask
                 hit_stop = p.stop_loss and (px <= p.stop_loss if p.is_buy else px >= p.stop_loss)
