@@ -35,10 +35,11 @@ class Config:
     # 30 dec 2026 (användarens val): varje affär får tappa 20 % av insatsen innan stop (= 10 % kurs vid x2).
     # Risk 2 % per affär ger samma insats som förut (ca 10 % av kapitalet). 0 = gamla diagramstoppen.
     stop_margin_pct: float = 0.20
-    risk_per_trade: float = 0.02
+    # 31 dec 2026: användaren vill ha ca 2 500 kr av kopians ca 10 600 kr per affär (ca 23,5 % som insats).
+    risk_per_trade: float = 0.047
     integration_risk_per_trade: float = 0.0025   # den enda integrationsaffären (REAL_MICRO_INTEGRATION=1)
-    daily_loss_pct: float = 0.04
-    weekly_loss_pct: float = 0.08
+    daily_loss_pct: float = 0.10
+    weekly_loss_pct: float = 0.15
     max_exposure_pct: float = 0.50       # nominell exponering / kapital
     max_opens_per_day: int = 2
     # Färskhet
