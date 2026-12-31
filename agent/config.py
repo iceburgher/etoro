@@ -32,10 +32,13 @@ class Config:
     # Riskbas: avsatt kapital i SEK. eToros API-värde (10 000) används aldrig för risk.
     allocated_capital_sek: float = field(default_factory=lambda: _env("ALLOCATED_CAPITAL_SEK", 9983.59, float))
     portfolio_display_currency: str = "SEK"
-    risk_per_trade: float = 0.005
+    # 30 dec 2026 (användarens val): varje affär får tappa 20 % av insatsen innan stop (= 10 % kurs vid x2).
+    # Risk 2 % per affär ger samma insats som förut (ca 10 % av kapitalet). 0 = gamla diagramstoppen.
+    stop_margin_pct: float = 0.20
+    risk_per_trade: float = 0.02
     integration_risk_per_trade: float = 0.0025   # den enda integrationsaffären (REAL_MICRO_INTEGRATION=1)
-    daily_loss_pct: float = 0.01
-    weekly_loss_pct: float = 0.025
+    daily_loss_pct: float = 0.04
+    weekly_loss_pct: float = 0.08
     max_exposure_pct: float = 0.50       # nominell exponering / kapital
     max_opens_per_day: int = 2
     # Färskhet
