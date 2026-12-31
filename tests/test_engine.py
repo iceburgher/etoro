@@ -193,7 +193,7 @@ def test_kill_switch_blocks_open_but_allows_close():
 
 def test_daily_loss_limit_blocks_open():
     eng, b, s, c, logs = make()
-    edit_state(eng, day="2026-09-30", week="2026-W40", realized_day_usd=-80.0, realized_week_usd=-80.0)
+    edit_state(eng, day="2026-09-30", week="2026-W40", realized_day_usd=-110.0, realized_week_usd=-110.0)
     s.reg, s.sig = "LONG", {"LONG": "trigger"}
     assert S(eng) == "blocked"
     assert any("daglig förlustgräns nådd" in l["reasons"] for l in events(logs, "blocked"))
@@ -240,8 +240,8 @@ def test_order_sizes_to_risk_budget_in_sek():
     eng, b, s, c, logs = make()
     open_long(eng, b, s)
     sz = events(logs, "order_submitted")[0]["sizing"]
-    assert sz["expected_loss_at_stop_sek"] <= sz["risk_budget_sek"] <= 200.0      # 2 % av 9 983 SEK
-    assert abs(sz["risk_budget_sek"] - 199.67) < 0.01
+    assert sz["expected_loss_at_stop_sek"] <= sz["risk_budget_sek"] <= 470.0      # 4,7 % av 9 983 SEK
+    assert abs(sz["risk_budget_sek"] - 469.23) < 0.01
     assert sz["units"] == b.opened[0]["units"]
     assert all(l.get("git_sha") == "testsha" for l in events(logs, "order_submitted"))
 
