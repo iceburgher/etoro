@@ -193,7 +193,7 @@ def test_kill_switch_blocks_open_but_allows_close():
 
 def test_daily_loss_limit_blocks_open():
     eng, b, s, c, logs = make()
-    edit_state(eng, day="2026-09-30", week="2026-W40", realized_day_usd=-20.0, realized_week_usd=-20.0)
+    edit_state(eng, day="2026-09-30", week="2026-W40", realized_day_usd=-80.0, realized_week_usd=-80.0)
     s.reg, s.sig = "LONG", {"LONG": "trigger"}
     assert S(eng) == "blocked"
     assert any("daglig förlustgräns nådd" in l["reasons"] for l in events(logs, "blocked"))
@@ -240,8 +240,8 @@ def test_order_sizes_to_risk_budget_in_sek():
     eng, b, s, c, logs = make()
     open_long(eng, b, s)
     sz = events(logs, "order_submitted")[0]["sizing"]
-    assert sz["expected_loss_at_stop_sek"] <= sz["risk_budget_sek"] <= 50.0
-    assert abs(sz["risk_budget_sek"] - 49.92) < 0.01
+    assert sz["expected_loss_at_stop_sek"] <= sz["risk_budget_sek"] <= 200.0      # 2 % av 9 983 SEK
+    assert abs(sz["risk_budget_sek"] - 199.67) < 0.01
     assert sz["units"] == b.opened[0]["units"]
     assert all(l.get("git_sha") == "testsha" for l in events(logs, "order_submitted"))
 
@@ -378,3 +378,11 @@ def test_stop_check_ignores_spiky_quote_at_rollover_and_wide_spread():
     c.t = c.t.replace(hour=22, minute=30)              # efter skiftet: riktig stoppträff stängs
     M(eng)
     assert b.closed == [pid]
+
+
+def test_stop_is_20_percent_of_margin_and_target_2r():
+    eng, b, s, c, logs = make()
+    open_long(eng, b, s)
+    o = events(logs, "order_submitted")[0]
+    e, st, t = o["proposed_entry"], o["proposed_stop"], o["proposed_target"]
+    assert abs((e - st) / e * 2 - 0.20) < 1e-3 and abs((t - e) - 2 * (e - st)) < 1e-2

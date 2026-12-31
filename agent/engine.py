@@ -520,6 +520,10 @@ class Engine:
         side = d["side"]
         entry = quote.ask if side == "LONG" else quote.bid
         stop, target = self.strategy.stop_from(side, d["swing"], d["atr"], entry)
+        if cfg.stop_margin_pct:
+            dist = entry * cfg.stop_margin_pct / cfg.leverage
+            sign = -1 if side == "LONG" else 1
+            stop, target = entry + sign * dist, entry - sign * 2 * dist   # mål 2R som förut
         sz = size_trade(allocated_capital_sek=cfg.allocated_capital_sek, price_usd=entry, stop_usd=stop,
                         leverage=cfg.leverage, usdsek_rate=fx.mid, fx_timestamp=fx.time.isoformat(),
                         fx_source="eToro rates, instrument 58 USDSEK",

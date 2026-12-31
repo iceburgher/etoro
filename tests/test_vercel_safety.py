@@ -216,7 +216,7 @@ def test_kill_switch_while_position_is_open_still_closes():
 
 def test_daily_loss_limit_while_position_is_open_still_closes():
     eng, b, s, c, pid = _cold_start(True)
-    edit_state(eng, day="2026-09-30", week="2026-W40", realized_day_usd=-20.0, realized_week_usd=-20.0)
+    edit_state(eng, day="2026-09-30", week="2026-W40", realized_day_usd=-80.0, realized_week_usd=-80.0)
     b.bid, b.ask = 369.0, 369.1                          # stop passerad
     M(eng)
     assert b.closed == [pid] and "daily_loss_limit" in alerts(eng, "critical")
